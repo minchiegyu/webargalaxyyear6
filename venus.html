@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Solar AR: Venus Experience</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.3/aframe/build/aframe-ar.js"></script>
+
+<style>
+/* Define Venus's Nude/Beige Accent Color */
+:root {
+    --venus-color: #D2B48C; /* Tan / Beige */
+    --venus-light: #E0C1A0; /* Lighter beige for hover */
+    --shadow-color: rgba(210, 180, 140, 0.7); /* Shadow matching main color */
+    --hover-color: #E0C1A0;
+}
+
+body { 
+  margin:0; font-family:'Poppins',sans-serif; 
+  background: radial-gradient(circle at top,#001020,#000000 80%);
+  color:#fff; overflow: auto; 
+  position:relative;
+}
+body::after {
+  content:''; position:absolute; top:0; left:0; right:0; bottom:0;
+  background:transparent;
+  box-shadow: 10vw 20vh white,50vw 10vh white,30vw 70vh white,80vw 50vh white,20vw 90vh white,70vw 30vh white;
+  animation: twinkle 3s infinite alternate; pointer-events:none; z-index:0;
+}
+@keyframes twinkle {0%{opacity:0.6;}50%{opacity:1;}100%{opacity:0.6;}}
+
+h1{ 
+    text-align:center; 
+    margin-top:50px; 
+    color: var(--venus-color); /* Updated */
+    text-shadow:0 0 15px var(--shadow-color); /* Updated */
+    font-size:2rem; 
+    z-index:1; 
+}
+
+#infoSection{ 
+  text-align:center; margin:50px auto; width:80%; max-width:600px;
+  background:rgba(0,0,0,0.75); padding:25px 35px; border-radius:20px;
+  box-shadow:0 0 30px var(--shadow-color); /* Updated */
+  border:1px solid rgba(210, 180, 140, 0.25); /* Updated */
+  backdrop-filter:blur(8px); position:relative; z-index:1;
+}
+#infoSection p{ margin:10px 0; font-size:1.1rem; line-height:1.6; }
+
+.btn{
+  display:inline-block; background: var(--venus-color); /* Updated */
+  border:none; color:#fff; font-weight:bold;
+  padding:12px 28px; font-size:1rem; border-radius:10px; cursor:pointer; 
+  box-shadow:0 0 25px var(--shadow-color); /* Updated */
+  margin:10px; transition:0.3s ease;
+  animation: glow 2s ease-in-out infinite alternate;
+}
+.btn:hover{ background: var(--hover-color); } /* Updated */
+@keyframes glow{
+    0%{ box-shadow: 0 0 15px var(--shadow-color);}
+    50%{ box-shadow:0 0 25px var(--venus-color);} /* Updated */
+    100%{box-shadow:0 0 15px var(--shadow-color);}
+}
+
+#arContainer { position:relative; width:100%; height:100vh; z-index:0; }
+
+#infoBox{
+    position: fixed; top: 50%; right: 15px; transform: translateY(-50%) translateX(30px);
+    background: rgba(0,0,0,0.85); color:#fff; padding:22px 28px; border-radius:15px;
+    font-size:1rem; width:280px; opacity:0; pointer-events:none; 
+    border:2px solid var(--venus-color); /* Updated */
+    box-shadow: 0 0 10px var(--venus-color),0 0 25px var(--venus-color),inset 0 0 15px rgba(210, 180, 140, 0.12); /* Updated */
+    transition: opacity 0.45s ease, transform 0.45s ease; z-index:9999; text-align:center;
+}
+#infoBox.show { opacity:1; transform: translateY(-50%) translateX(0); pointer-events:auto; }
+#infoBox h3{ 
+    margin-top:0; color: var(--venus-color); /* Updated */
+    text-shadow:0 0 10px var(--shadow-color); /* Updated */
+}
+#infoBox p{ margin:6px 0; }
+#toggleBoxLang{ 
+    margin-top:10px; display:block; width:100%; padding:6px 10px; border:none; 
+    border-radius:8px; background: var(--venus-color); /* Updated */
+    font-weight:bold; cursor:pointer; 
+}
+
+/* Styling for AR controls */
+#arMusicBtn, #backBtn, #showInfoBoxBtn{
+    position: fixed; bottom:25px; padding:14px 22px; 
+    background: var(--venus-color); /* Updated */
+    color:white; font-weight:bold; border-radius:12px; cursor:pointer;
+    z-index:9999; display:none; 
+    box-shadow:0 0 20px var(--venus-color); /* Updated */
+    border:none; transition:0.3s ease;
+}
+#arMusicBtn{ left:15px; }
+#backBtn{ right:20px; }
+#showInfoBoxBtn{ left:50%; transform: translateX(-50%); } 
+#arMusicBtn:hover, #backBtn:hover, #showInfoBoxBtn:hover{ 
+    background: var(--hover-color); /* Updated */
+    box-shadow:0 0 30px var(--venus-color); /* Updated */
+}
+
+#loadingOverlay{ 
+    display:none; position:fixed; inset:0; 
+    background:rgba(0,0,0,0.95); /* Adjusted to match dark theme better */
+    color: var(--venus-color); /* Updated */
+    font-size:1.2rem; text-align:center; padding-top:40vh; z-index:9999; 
+}
+
+#confirmDialog{ position:fixed; inset:0; background:rgba(0,0,0,0.85); display:none; justify-content:center; align-items:center; z-index:10000; }
+#confirmDialogContent{ 
+    background:rgba(0,0,0,0.9); padding:25px 35px; border-radius:20px; text-align:center; 
+    box-shadow:0 0 30px var(--shadow-color); /* Updated */
+}
+#confirmDialogContent button{ 
+    margin:10px; padding:10px 20px; font-weight:bold; border-radius:10px; border:none; 
+    cursor:pointer; background: var(--venus-color); /* Updated */
+    color:#fff; 
+    box-shadow:0 0 20px var(--venus-color); /* Updated */
+    transition:0.3s ease;
+}
+#confirmDialogContent button:hover{ 
+    background: var(--hover-color); /* Updated */
+    box-shadow:0 0 25px var(--venus-color); /* Updated */
+}
+</style>
+</head>
+<body>
+
+<h1 id="mainHeader">🟤 Welcome to Solar AR: Venus Experience</h1>
+
+<div id="infoSection">
+  <p id="planetText"><strong>Planet:</strong> Venus</p>
+  <p id="distanceText"><strong>Distance from Sun:</strong> 108.2 million km</p>
+  <p id="rotationText"><strong>Rotation Period:</strong> 243 Earth days</p>
+  <p id="descriptionText"><strong>Description:</strong> Venus is the second planet from the Sun, known for its extremely hot, toxic atmosphere and surface. It is often called Earth's "sister planet" due to its similar size and mass.</p>
+  <button class="btn" id="toggleLangBtn">Switch to Malay</button>
+  <button class="btn" id="startScanBtn">Start AR Scan 🚀</button>
+  <button class="btn" onclick="window.location.href='index.html'">Back to Homepage</button>
+</div>
+
+<div id="arContainer"></div>
+
+<div id="infoBox" aria-hidden="true">
+  <h3 id="boxTitle">🟤 Venus</h3>
+  <p id="boxDistance"><strong>Distance from Sun:</strong> 108.2 million km</p>
+  <p id="boxRotation"><strong>Rotation Period:</strong> 243 Earth days</p>
+  <p id="boxDiameter"><strong>Diameter:</strong> 12,104 km</p>
+  <p id="boxFun"><strong>Fun Fact:</strong> Venus rotates in the opposite direction to most planets.</p>
+  <button id="toggleBoxLang">Switch to Malay</button>
+</div>
+
+<audio id="voiceover" src="/assets/sound/zuhrahv.mp3" preload="auto"></audio>
+<button id="arMusicBtn">Play Voiceover 🎵</button>
+<button id="showInfoBoxBtn">Show Info ℹ️</button> 
+<button id="backBtn">Back to Homepage</button>
+
+<div id="loadingOverlay">🎥 Initializing Camera... Please allow access.</div>
+
+<div id="confirmDialog">
+  <div id="confirmDialogContent">
+    <p>Are you sure you want to go back? This will stop the AR camera.</p>
+    <button id="confirmYes">Yes</button>
+    <button id="confirmNo">No</button>
+  </div>
+</div>
+
+<script>
+// Language toggle for main info 
+const mainHeader = document.getElementById('mainHeader');
+const planetText = document.getElementById('planetText');
+const distanceText = document.getElementById('distanceText');
+const rotationText = document.getElementById('rotationText');
+const descriptionText = document.getElementById('descriptionText');
+const toggleBtn = document.getElementById('toggleLangBtn');
+let isEnglish = true;
+toggleBtn.addEventListener('click', () => { 
+  if (isEnglish) {
+    planetText.innerHTML = "<strong>Planet:</strong> Zuhrah";
+    distanceText.innerHTML = "<strong>Jarak dari Matahari:</strong> 108.2 juta km";
+    rotationText.innerHTML = "<strong>Tempoh Putaran:</strong> 243 Hari Bumi";
+    descriptionText.innerHTML = "<strong>Deskripsi:</strong> Zuhrah ialah planet kedua dari Matahari, terkenal dengan atmosfera dan permukaan yang sangat panas dan toksik. Ia sering dipanggil 'planet kembar' Bumi kerana saiz dan jisimnya yang serupa.";
+    toggleBtn.innerText = "Switch to English"; isEnglish = false;
+  } else {
+    planetText.innerHTML = "<strong>Planet:</strong> Venus";
+    distanceText.innerHTML = "<strong>Distance from Sun:</strong> 108.2 million km";
+    rotationText.innerHTML = "<strong>Rotation Period:</strong> 243 Earth days";
+    descriptionText.innerHTML = "<strong>Description:</strong> Venus is the second planet from the Sun, known for its extremely hot, toxic atmosphere and surface. It is often called Earth's 'sister planet' due to its similar size and mass.";
+    toggleBtn.innerText = "Switch to Malay"; isEnglish = true;
+  }
+});
+
+// AR start and control logic
+const startBtn = document.getElementById('startScanBtn');
+const infoSection = document.getElementById('infoSection');
+const arContainer = document.getElementById('arContainer');
+const loadingOverlay = document.getElementById('loadingOverlay');
+const infoBox = document.getElementById('infoBox');
+const musicBtn = document.getElementById("arMusicBtn");
+const showInfoBoxBtn = document.getElementById("showInfoBoxBtn");
+const backBtn = document.getElementById("backBtn");
+const voiceover = document.getElementById("voiceover");
+const confirmDialog = document.getElementById("confirmDialog");
+let isPlaying = false;
+let sceneEl = null;
+
+startBtn.addEventListener('click', () => {
+  infoSection.style.display = 'none';
+  mainHeader.innerText = "📸 Point your camera at the Venus marker!"; 
+  loadingOverlay.style.display = 'block';
+  arContainer.style.display = 'block';
+  document.body.style.overflow = 'hidden';
+
+  arContainer.innerHTML = `
+    <a-scene embedded arjs="sourceType: webcam; debugUIEnabled:false;">
+      <a-assets>
+        <a-asset-item id="venusModel" src="/assets/model/venusnewer.glb"></a-asset-item>
+      </a-assets>
+      <a-marker type="pattern" url="/assets/markers/V.patt">
+        <a-entity gltf-model="#venusModel" scale="0.6 0.6 0.6" 
+                  animation="property: rotation; to:0 360 0; loop:true; dur:15000">
+        </a-entity>
+      </a-marker>
+      <a-entity camera></a-entity>
+    </a-scene>
+  `;
+
+  sceneEl = arContainer.querySelector('a-scene');
+  sceneEl.addEventListener('renderstart', () => {
+    loadingOverlay.style.display = 'none';
+    musicBtn.style.display = "block";
+    showInfoBoxBtn.style.display = "block"; 
+    backBtn.style.display = "block";
+    
+    musicBtn.onclick = () => {
+      if (!isPlaying) { 
+        voiceover.currentTime = 0; voiceover.play(); isPlaying = true; 
+        musicBtn.innerText = "Pause Voiceover ⏸️"; 
+      } else { 
+        voiceover.pause(); voiceover.currentTime = 0; isPlaying = false; 
+        musicBtn.innerText = "Play Voiceover 🎵"; 
+      }
+    };
+    
+    showInfoBoxBtn.onclick = () => {
+        infoBox.classList.toggle('show');
+        showInfoBoxBtn.innerText = infoBox.classList.contains('show') ? "Hide Info ❌" : "Show Info ℹ️";
+    };
+
+    const toggleBoxLangBtn = document.getElementById('toggleBoxLang');
+    let boxEnglish = true;
+    toggleBoxLangBtn.onclick = () => {
+      const boxTitle = document.getElementById('boxTitle');
+      const boxDistance = document.getElementById('boxDistance');
+      const boxRotation = document.getElementById('boxRotation');
+      const boxDiameter = document.getElementById('boxDiameter');
+      const boxFun = document.getElementById('boxFun');
+      if (boxEnglish) {
+        boxTitle.textContent = '🟤 Zuhrah';
+        boxDistance.innerHTML = '<strong>Jarak dari Matahari:</strong> 108.2 juta km';
+        boxRotation.innerHTML = '<strong>Tempoh Putaran:</strong> 243 Hari Bumi';
+        boxDiameter.innerHTML = '<strong>Diameter:</strong> 12,104 km';
+        boxFun.innerHTML = '<strong>Fakta Menarik:</strong> Zuhrah berputar pada arah bertentangan dengan kebanyakan planet.';
+        toggleBoxLangBtn.textContent = 'Switch to English';
+        boxEnglish = false;
+      } else {
+        boxTitle.textContent = '🟤 Venus';
+        boxDistance.innerHTML = '<strong>Distance from Sun:</strong> 108.2 million km';
+        boxRotation.innerHTML = '<strong>Rotation Period:</strong> 243 Earth days';
+        boxDiameter.innerHTML = '<strong>Diameter:</strong> 12,104 km';
+        boxFun.innerHTML = '<strong>Fun Fact:</strong> Venus rotates in the opposite direction to most planets.';
+        toggleBoxLangBtn.textContent = 'Switch to Malay';
+        boxEnglish = true;
+      }
+    };
+
+    backBtn.onclick = () => { confirmDialog.style.display = 'flex'; };
+    document.getElementById('confirmYes').onclick = () => {
+      if (voiceover) { voiceover.pause(); voiceover.currentTime = 0; isPlaying = false; }
+      const arVideos = document.querySelectorAll('video');
+      arVideos.forEach(video => {
+        if (video.srcObject) { video.srcObject.getTracks().forEach(track => track.stop()); video.srcObject = null; }
+      });
+      window.location.href = 'index.html';
+    };
+    document.getElementById('confirmNo').onclick = () => { confirmDialog.style.display = 'none'; };
+  });
+});
+</script>
+</body>
+</html>
